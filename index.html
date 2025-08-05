@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en" class="h-100" data-bs-theme="light">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Off-Canvas Calendar Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .cursor-pointer {
+            cursor: pointer;
+        }
+
+        .date-range-highlight>.js-cell-inner {
+            background-color: #0d6efd !important;
+            color: white !important;
+            border-radius: 4px;
+        }
+
+        .js-collapse {
+            display: none !important;
+        }
+
+        tbody th,
+        thead th:first-child {
+            display: none;
+        }
+
+        td {
+            height: 50px !important;
+        }
+
+        .calendar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .search-btn {
+            width: 300px;
+            padding: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="py-4 d-flex flex-column align-items-center justify-content-center max-vh-100 mx-auto"
+        style="max-width: 350px;">
+        <h2 class="text-center">Book at Vintage Park</h2>
+        <select id="appointment_type" name="appointment_type" class="p-2">
+            <option value="" selected disabled>Select Appointment Type</option>
+        </select>
+        <p class="text-danger fw-bold d-none" id="appointmentTypeError">This field is required</p>
+        <div id="calendar" class="rounded d-flex align-items-center flex-column justify-content-center"
+            style="flex-grow:1; max-width: 350px;"></div>
+        <button id="searchBtn" class="btn btn-primary search-btn">
+            <i class="bi bi-search"></i> Search
+        </button>
+    </div>
+    <div id="content"></div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+    <script src="./jquery.bs.calendar.min.js"></script>
+    <script>
+
+
+        // Helper function to generate time slots
+        function generateTimeSlots(startTime, endTime, intervalMinutes) {
+            const slots = [];
+            let [hours, minutes] = startTime.split(':').map(Number);
+            const [endHours, endMinutes] = endTime.split(':').map(Number);
+
+            while (hours < endHours || (hours === endHours && minutes <= endMinutes)) {
+                const period = hours >= 12 ? 'pm' : 'am';
+                const displayHours = hours > 12 ? hours - 12 : hours;
+                slots.push(
+                    `${displayHours}:${minutes.toString().padStart(2, '0')}${period}`
+                );
+
+                minutes += intervalMinutes;
+                if (minutes >= 60) {
+                    minutes -= 60;
+                    hours++;
+                }
+            }
+
+            return slots;
+        }
+
+        // Helper function to generate number range
+        function generateDateRange(start, end) {
+            return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+        }
+
+        const vintages = [
+            // Free Consult (1)
+            {
+                name: "Free Consultation - Vintage",
+                appointmentType: "Free Consult",
+                timing: generateTimeSlots("11:00", "17:30", 5),
+                dates: "9"
+            },
+
+            // Class IV Laser Therapy (5)
+            {
+                name: "CureWave Laser 1 Hour - Vintage",
+                appointmentType: "Class IV Laser 1 Hour",
+                timing: generateTimeSlots("09:00", "17:00", 60),
+                dates: "9"
+            },
+            {
+                name: "CureWave Laser 10 min - Vintage",
+                appointmentType: "Class IV Laser 10 min",
+                timing: generateTimeSlots("10:00", "18:00", 10),
+                dates: "9"
+            },
+            {
+                name: "CureWave Laser 10 min - Vintage",
+                appointmentType: "Class IV Laser 10 min",
+                timing: generateTimeSlots("10:00", "18:00", 10),
+                dates: "12"
+            },
+             {
+                name: "CureWave Laser 10 min - Vintage",
+                appointmentType: "Class IV Laser 10 min",
+                timing: generateTimeSlots("10:00", "18:00", 10),
+                dates: "19"
+            },
+             {
+                name: "CureWave Laser 10 min - Vintage",
+                appointmentType: "Class IV Laser 10 min",
+                timing: generateTimeSlots("10:00", "18:00", 10),
+                dates: "24"
+            },
+            {
+                name: "CureWave Laser 15 min - Vintage",
+                appointmentType: "Class IV Laser 15 min",
+                timing: generateTimeSlots("09:30", "17:30", 15),
+                dates: "9"
+            },
+              {
+                name: "CureWave Laser 15 min - Vintage",
+                appointmentType: "Class IV Laser 15 min",
+                timing: generateTimeSlots("09:30", "17:30", 10),
+                dates: "12"
+            },
+              {
+                name: "CureWave Laser 15 min - Vintage",
+                appointmentType: "Class IV Laser 15 min",
+                timing: generateTimeSlots("09:30", "17:30", 10),
+                dates: "18"
+            },
+            {
+                name: "CureWave Laser 30 min - Vintage",
+                appointmentType: "Class IV Laser 30 Min",
+                timing: generateTimeSlots("08:00", "16:00", 30),
+                dates: "3"
+            },
+            {
+                name: "CureWave Laser 5 min - Vintage",
+                appointmentType: "Class IV Laser 5 min",
+                timing: generateTimeSlots("12:00", "19:00", 5),
+                dates: "4"
+            },
+
+            // Compression Therapy (3)
+            {
+                name: "NormaTec Pro - Vintage",
+                appointmentType: "Compression Therapy (NormaTec)",
+                timing: generateTimeSlots("08:00", "20:00", 30),
+                dates: "4"
+            },
+            {
+                name: "NormaTec Deluxe - Vintage",
+                appointmentType: "Compression Therapy (NormaTec)",
+                timing: generateTimeSlots("09:00", "18:00", 45),
+                dates: "4"
+            },
+            {
+                name: "NormaTec Express - Vintage",
+                appointmentType: "Compression Therapy (NormaTec)",
+                timing: generateTimeSlots("10:00", "16:00", 20),
+                dates: "4"
+            },
+
+            // Contrast Therapy (6)
+            {
+                name: "Arctic Plunge - Vintage",
+                appointmentType: "Single Cold Plunge",
+                timing: generateTimeSlots("07:00", "21:00", 15),
+                dates: "9"
+            },
+            {
+                name: "Nordic Contrast 30 - Vintage",
+                appointmentType: "Contrast Room 30 Min",
+                timing: generateTimeSlots("08:30", "19:30", 30),
+                dates: "9"
+            },
+            {
+                name: "Nordic Contrast 60 - Vintage",
+                appointmentType: "Contrast Room 60 Min",
+                timing: generateTimeSlots("09:00", "18:00", 60),
+                dates: "9"
+            },
+            {
+                name: "Polar Recovery - Vintage",
+                appointmentType: "Single Cold Plunge",
+                timing: generateTimeSlots("06:00", "22:00", 20),
+                dates: "9"
+            },
+            {
+                name: "Thermal Shift 30 - Vintage",
+                appointmentType: "Contrast Room 30 Min",
+                timing: generateTimeSlots("07:00", "20:00", 30),
+                dates: "9"
+            },
+            {
+                name: "Thermal Shift 60 - Vintage",
+                appointmentType: "Contrast Room 60 Min",
+                timing: generateTimeSlots("10:00", "17:00", 60),
+                dates: "9"
+            },
+
+            // Cryotherapy (4)
+            {
+                name: "Cryo Chamber Pro - Vintage",
+                appointmentType: "Cryotherapy*",
+                timing: generateTimeSlots("08:00", "20:00", 10),
+                dates: "25"
+            },
+            {
+                name: "Cryo Express - Vintage",
+                appointmentType: "Cryotherapy*",
+                timing: generateTimeSlots("09:00", "19:00", 5),
+                dates: "25"
+            },
+            {
+                name: "Elite Cryo - Vintage",
+                appointmentType: "Cryotherapy*",
+                timing: generateTimeSlots("07:30", "21:30", 15),
+                dates: "25"
+            },
+            {
+                name: "Whole Body Cryo - Vintage",
+                appointmentType: "Cryotherapy*",
+                timing: generateTimeSlots("06:00", "22:00", 20),
+                dates: "25"
+            },
+
+            // Lymphatic Drainage (5)
+            {
+                name: "Lymphatic Pro 30 - Vintage",
+                appointmentType: "Half Hour Lymphatic Drainage*",
+                timing: generateTimeSlots("10:00", "18:00", 30),
+                dates: "25"
+            },
+            {
+                name: "Lymphatic Pro 60 - Vintage",
+                appointmentType: "Lymphatic Drainage*",
+                timing: generateTimeSlots("09:00", "17:00", 60),
+                dates: "25"
+            },
+            {
+                name: "Lymphatic Express - Vintage",
+                appointmentType: "Half Hour Lymphatic Drainage*",
+                timing: generateTimeSlots("08:00", "16:00", 30),
+                dates: "25"
+            },
+            {
+                name: "Lymphatic Premium - Vintage",
+                appointmentType: "Lymphatic Drainage*",
+                timing: generateTimeSlots("07:00", "19:00", 60),
+                dates: "17"
+            },
+            {
+                name: "Lymphatic Quick - Vintage",
+                appointmentType: "Half Hour Lymphatic Drainage*",
+                timing: generateTimeSlots("11:00", "15:00", 30),
+                dates: "17"
+            },
+
+            // PEMF (4)
+            {
+                name: "PEMF Pro 30 - Vintage",
+                appointmentType: "PEMF 30 min",
+                timing: generateTimeSlots("08:30", "17:30", 30),
+                dates: "17"
+            },
+            {
+                name: "PEMF Pro 60 - Vintage",
+                appointmentType: "PEMF 1 Hour",
+                timing: generateTimeSlots("09:00", "18:00", 60),
+                dates: "17"
+            },
+            {
+                name: "PEMF Express - Vintage",
+                appointmentType: "PEMF 30 min",
+                timing: generateTimeSlots("07:00", "20:00", 30),
+                dates: "17"
+            },
+            {
+                name: "PEMF Premium - Vintage",
+                appointmentType: "PEMF 1 Hour",
+                timing: generateTimeSlots("10:00", "16:00", 60),
+                dates: "9"
+            },
+
+            // Red Light Infrared Therapy (6)
+            {
+                name: "Quantum Red Light Pro - Vintage",
+                appointmentType: "Quantum Red Light Therapy Bed (single session)",
+                timing: generateTimeSlots("08:00", "20:00", 20),
+                dates: "9"
+            },
+            {
+                name: "Infrared Helmet Pro - Vintage",
+                appointmentType: "Red Light Near Infrared Helmet",
+                timing: generateTimeSlots("09:00", "19:00", 15),
+                dates: "9"
+            },
+            {
+                name: "Infrared Bed Elite - Vintage",
+                appointmentType: "Red Light Near Infrared Bed",
+                timing: generateTimeSlots("07:30", "21:30", 30),
+                dates: "9"
+            },
+            {
+                name: "Red Light Express - Vintage",
+                appointmentType: "Quantum Red Light Therapy Bed (single session)",
+                timing: generateTimeSlots("06:00", "22:00", 25),
+                dates: "9"
+            },
+            {
+                name: "Helmet Quick - Vintage",
+                appointmentType: "Red Light Near Infrared Helmet",
+                timing: generateTimeSlots("10:00", "16:00", 10),
+                dates: "15"
+            },
+            {
+                name: "Bed Premium - Vintage",
+                appointmentType: "Red Light Near Infrared Bed",
+                timing: generateTimeSlots("11:00", "17:00", 45),
+                dates: "15"
+            },
+
+            // Vit/MWL/Peptide Injections (6)
+            {
+                name: "Semaglutide Pro - Vintage",
+                appointmentType: "Semaglutide",
+                timing: generateTimeSlots("08:00", "16:00", 15),
+                dates: "15"
+            },
+            {
+                name: "Tirzepatide Elite - Vintage",
+                appointmentType: "Tirzepatide",
+                timing: generateTimeSlots("09:00", "17:00", 20),
+                dates: "15"
+            },
+            {
+                name: "Peptide Quick - Vintage",
+                appointmentType: "Semaglutide",
+                timing: generateTimeSlots("10:00", "14:00", 10),
+                dates: "15"
+            },
+            {
+                name: "Weight Loss Pro - Vintage",
+                appointmentType: "Tirzepatide",
+                timing: generateTimeSlots("07:30", "15:30", 30),
+                dates: "3"
+            },
+            {
+                name: "Semaglutide Express - Vintage",
+                appointmentType: "Semaglutide",
+                timing: generateTimeSlots("08:30", "12:30", 15),
+                dates: "3"
+            },
+            {
+                name: "Tirzepatide Premium - Vintage",
+                appointmentType: "Tirzepatide",
+                timing: generateTimeSlots("11:00", "19:00", 25),
+                dates: "3"
+            }
+        ];
+
+        const appointments = [
+            {
+                content: "Class IV Laser 1 Hour",
+                value: "class-iv-laser-1-hour",
+                label: "Class IV Laser Therapy"
+            },
+            {
+                content: "Class IV Laser 10 min",
+                value: "class-iv-laser-10-min",
+                label: "Class IV Laser Therapy"
+            },
+            {
+                content: "Class IV Laser 15 min",
+                value: "class-iv-laser-15-min",
+                label: "Class IV Laser Therapy"
+            },
+            {
+                content: "Class IV Laser 30 Min",
+                value: "class-iv-laser-30-min",
+                label: "Class IV Laser Therapy"
+            },
+            {
+                content: "Class IV Laser 5 min",
+                value: "class-iv-laser-5-min",
+                label: "Class IV Laser Therapy"
+            },
+            {
+                content: "Compression Therapy (NormaTec)",
+                value: "compression-therapy",
+                label: "Compression Therapy"
+            },
+            {
+                content: "Contrast Room 30 Min",
+                value: "contrast-room-30-min",
+                label: "Contrast Therapy"
+            },
+            {
+                content: "Contrast Room 60 Min",
+                value: "contrast-room-60-min",
+                label: "Contrast Therapy"
+            },
+            {
+                content: "Single Cold Plunge",
+                value: "single-cold-plunge",
+                label: "Contrast Therapy"
+            },
+            {
+                content: "Cryotherapy*",
+                value: "cryotherapy",
+                label: "Cryotherapy"
+            },
+            {
+                content: "Half Hour Lymphatic Drainage*",
+                value: "half-hour-lymphatic-drainage",
+                label: "Lymphatic Drainage"
+            },
+            {
+                content: "Lymphatic Drainage*",
+                value: "lymphatic-drainage",
+                label: "Lymphatic Drainage"
+            },
+            {
+                content: "PEMF 1 Hour",
+                value: "pemf-1-hour",
+                label: "PEMF"
+            },
+            {
+                content: "PEMF 30 min",
+                value: "pemf-30-min",
+                label: "PEMF"
+            },
+            {
+                content: "Quantum Red Light Therapy Bed (single session)",
+                value: "quantum-red-light-therapy-bed",
+                label: "Red Light Infrared Therapy"
+            },
+            {
+                content: "Red Light Near Infrared Bed",
+                value: "red-light-near-infrared-bed",
+                label: "Red Light Infrared Therapy"
+            },
+            {
+                content: "Red Light Near Infrared Helmet",
+                value: "red-light-near-infrared-helmet",
+                label: "Red Light Infrared Therapy"
+            },
+            {
+                content: "Semaglutide",
+                value: "semaglutide",
+                label: "Vit/MWL/Peptide Injections"
+            },
+            {
+                content: "Tirzepatide",
+                value: "tirzepatide",
+                label: "Vit/MWL/Peptide Injections"
+            }
+        ]
+
+        // Clear existing options (keeping only the first disabled one)
+        const selectBox = document.getElementById('appointment_type');
+        while (selectBox.options.length > 1) {
+            selectBox.remove(1);
+        }
+
+        // Group appointments by label
+        const groupedAppointments = appointments.reduce((groups, item) => {
+            const group = (groups[item.label] || []);
+            group.push(item);
+            groups[item.label] = group;
+            return groups;
+        }, {});
+
+        // Add the free consult option group first
+        const freeConsultGroup = document.createElement('optgroup');
+        freeConsultGroup.label = '*Book Your Free Consult';
+
+        const freeConsultOption = document.createElement('option');
+        freeConsultOption.value = 'free-consult-session';
+        freeConsultOption.textContent = '*Free Consult + Session';
+        freeConsultGroup.appendChild(freeConsultOption);
+        selectBox.appendChild(freeConsultGroup);
+
+        // Add all other option groups
+        for (const [label, items] of Object.entries(groupedAppointments)) {
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = label;
+
+            items.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.value;
+                option.textContent = item.content;
+                optgroup.appendChild(option);
+            });
+
+            selectBox.appendChild(optgroup);
+        }
+
+        $(document).ready(function () {
+            let selectedStartDate = null;
+            let selectedEndDate = null;
+
+            $.bsCalendar.setDefaults({
+                locale: 'en-US',
+                showTodayHeader: false,
+                eventListContainer: null,
+                classes: {
+                    tableData: {
+                        table: 'table table-lg table-borderless',
+                        notInMonth: 'text-muted fw-small border-0 opacity-25',
+                        today: "text-bg-primary"
+                    }
+                },
+            });
+
+            $('#calendar').bsCalendar({ width: '400px' });
+
+            // Store the original today class
+            const originalTodayClass = "text-bg-primary";
+            const newTodayClass = "text-bg-transparent";
+
+            $('#calendar').on('change-day', function (e, date, events) {
+                // Remove any existing highlights first
+                $('.date-range-highlight').removeClass('date-range-highlight');
+
+                // Get the selected date
+                const selectedDate = new Date(date);
+                selectedStartDate = new Date(selectedDate);
+                selectedEndDate = new Date(selectedDate);
+                selectedEndDate.setDate(selectedDate.getDate() + 6); // Add 6 days for 7-day range
+
+                const today = new Date();
+
+                // Check if the selected date is not today
+                if (selectedDate.toDateString() !== today.toDateString()) {
+                    // Remove the original today class and add the transparent one
+                    $('.js-cell-inner').removeClass(originalTodayClass).addClass(newTodayClass);
+                } else {
+                    // If selecting today again, revert to original class
+                    $('.js-cell-inner').removeClass(newTodayClass).addClass(originalTodayClass);
+                }
+
+                // Highlight the selected date and next 6 days (7 days total)
+                for (let i = 0; i < 7; i++) {
+                    const currentDate = new Date(selectedDate);
+                    currentDate.setDate(selectedDate.getDate() + i);
+
+                    // Format the date to match the data-date attribute format (YYYY-MM-DD)
+                    const year = currentDate.getFullYear();
+                    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(currentDate.getDate()).padStart(2, '0');
+                    const dateString = `${year}-${month}-${day}`;
+
+                    // Find the cell and add highlight class
+                    $(`[data-date="${dateString}"]`).addClass('date-range-highlight');
+                }
+            });
+
+            // Update your search button click handler
+            $('#searchBtn').on('click', function () {
+                const appointmentType = $('#appointment_type').val();
+                const errorElement = $('#appointmentTypeError');
+
+                // Check if appointment type is selected
+                if (!appointmentType) {
+                    errorElement.removeClass('d-none').addClass('d-block');
+                    return; // Exit the function early
+                } else {
+                    errorElement.removeClass('d-block').addClass('d-none');
+                }
+
+                // Continue with date check
+                if (selectedStartDate && selectedEndDate) {
+                    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+                    const startDateStr = selectedStartDate.toLocaleDateString('en-US', options);
+                    const endDateStr = selectedEndDate.toLocaleDateString('en-US', options);
+
+                    console.log('Selected Date Range:', {
+                        start: startDateStr,
+                        end: endDateStr,
+                        startDate: selectedStartDate,
+                        endDate: selectedEndDate
+                    });
+
+                    // Get the selected dates in the range
+                    const selectedDates = [];
+                    const currentDate = new Date(selectedStartDate);
+
+                    while (currentDate <= selectedEndDate) {
+                        selectedDates.push(currentDate.getDate());
+                        currentDate.setDate(currentDate.getDate() + 1);
+                    }
+
+                    // Filter vintages based on appointment type and date range
+                    const filteredVintages = vintages.filter(vintage => {
+                        // Check if the appointment type matches
+                        const typeMatch = vintage.appointmentType === $('#appointment_type option:selected').text();
+
+                        // Check if any of the selected dates are in the vintage's available dates
+                        const dateMatch = selectedDates.some(date => vintage.dates.includes(date));
+
+                        return typeMatch && dateMatch;
+                    });
+
+                    // Display the filtered vintages in the content div
+                    displayFilteredVintages(filteredVintages);
+
+                } else {
+                    console.log('No date range selected');
+                    alert('Please select a date first');
+                }
+            });
+
+            function displayFilteredVintages(filteredVintages) {
+                const contentDiv = $('#content');
+                contentDiv.empty(); // Clear previous content
+
+                if (filteredVintages.length === 0) {
+                    contentDiv.html('<p class="text-center">No available vintages match your selection.</p>');
+                    return;
+                }
+
+                // Create a container for the results
+                const resultsContainer = $('<div class="vintage-results"></div>');
+
+                // Add a heading
+                resultsContainer.append('<h3 class="text-center mb-4">Available Options</h3>');
+
+                // Create a row for the cards
+                const row = $('<div class="row mx-auto justify-content-center"></div>');
+
+                // Add each vintage as a card
+                filteredVintages.forEach(vintage => {
+                    const col = $('<div class="col-md-4 mb-4"></div>');
+                    const card = $(`
+                                    <div class="card h-100">
+                                        <div class="card-body px-1 text-start">
+                                            <h5 class="card-title px-3">${vintage.name}</h5>
+                                            <h6 class="card-subtitle px-3 mb-2 text-muted">${vintage.appointmentType}</h6>
+                                            <div class="px-3 mt-2 card-text">
+                                                <p><strong>Available Times:</strong></p>
+                                                <ul class="list-unstyled d-flex flex-wrap align-items-center justify-content-stretch">
+                                                    ${vintage.timing.map(time => `<li style="font-size: 12px; margin: 2px 1px;" class="p-1 rounded-2 bg-secondary text-white">${time}</li>`).join('')}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `);
+
+                    col.append(card);
+                    row.append(col);
+                });
+
+                resultsContainer.append(row);
+                contentDiv.append(resultsContainer);
+            }
+        });
+    </script>
+</body>
+
+</html>
